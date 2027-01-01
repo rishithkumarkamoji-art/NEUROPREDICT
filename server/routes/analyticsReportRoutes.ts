@@ -3,6 +3,7 @@ import { classifyRisk } from '../../shared/academicRules.ts';
 import { authenticate, authorize, type AuthenticatedRequest } from '../middleware/auth.ts';
 import { dataStore } from '../services/dataStore.ts';
 import { neuralNetworkService } from '../services/neuralNetwork.ts';
+import { formatCsvCell } from '../services/csvExport.ts';
 
 export const analyticsRouter = Router();
 export const reportsRouter = Router();
@@ -281,8 +282,8 @@ analyticsRouter.get('/export-csv', authenticate, authorize('admin', 'faculty'), 
   const csvRows = rows.map((r) =>
     [
       r.student.studentId,
-      `"${r.student.fullName.replace(/"/g, '""')}"`,
-      `"${r.student.department.replace(/"/g, '""')}"`,
+      r.student.fullName,
+      r.student.department,
       r.student.semester,
       r.student.section,
       r.student.attendance,
@@ -293,9 +294,9 @@ analyticsRouter.get('/export-csv', authenticate, authorize('admin', 'faculty'), 
       r.predictedScore,
       r.predictedGrade,
       r.riskCategory,
-    ].join(',')
+    ].map(formatCsvCell).join(',')
   );
-  res.setHeader('Content-Type', 'text/csv');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="neuropredict-analytics-export.csv"');
   res.send([header, ...csvRows].join('\n'));
 });
