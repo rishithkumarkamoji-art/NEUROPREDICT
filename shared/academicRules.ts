@@ -418,22 +418,27 @@ export function parseAndValidateStudentCsv(
   for (let i = 1; i < lines.length; i++) {
     const cols = parseCsvLine(lines[i]);
     const get = (k: string) => cols[colIdx.get(k) ?? -1] ?? '';
+    // Number('') is zero, so preserve missing cells as invalid numeric values.
+    const getNumber = (k: string) => {
+      const value = get(k).trim();
+      return value === '' ? Number.NaN : Number(value);
+    };
 
     const studentId = get('studentId');
     const fullName = get('fullName');
     const email = get('email');
     const department = get('department');
     const section = get('section') || 'A';
-    const semester = Number(get('semester'));
-    const enrollmentYear = Number(get('enrollmentYear'));
-    const attendance = Number(get('attendance'));
-    const internalMarks = Number(get('internalMarks'));
-    const previousGPA = Number(get('previousGPA'));
-    const assignmentCompletion = Number(get('assignmentCompletion'));
-    const weeklyStudyHours = Number(get('weeklyStudyHours'));
-    const previousPerformance = Number(get('previousPerformance'));
-    const subjectsNeedingImprovement = Number(get('subjectsNeedingImprovement'));
-    const participationScore = Number(get('participationScore'));
+    const semester = getNumber('semester');
+    const enrollmentYear = getNumber('enrollmentYear');
+    const attendance = getNumber('attendance');
+    const internalMarks = getNumber('internalMarks');
+    const previousGPA = getNumber('previousGPA');
+    const assignmentCompletion = getNumber('assignmentCompletion');
+    const weeklyStudyHours = getNumber('weeklyStudyHours');
+    const previousPerformance = getNumber('previousPerformance');
+    const subjectsNeedingImprovement = getNumber('subjectsNeedingImprovement');
+    const participationScore = getNumber('participationScore');
 
     const errors: string[] = [];
     if (!studentId) errors.push('Missing studentId');
