@@ -10,6 +10,7 @@ import {
 import { authenticate, authorize, type AuthenticatedRequest } from '../middleware/auth.ts';
 import { dataStore } from '../services/dataStore.ts';
 import { neuralNetworkService } from '../services/neuralNetwork.ts';
+import { validateTrainingOptions } from '../services/trainingOptions.ts';
 
 export const predictionRouter = Router();
 export const modelRouter = Router();
@@ -275,19 +276,13 @@ modelRouter.get('/architecture', authenticate, (_req, res) => {
 
 modelRouter.post('/train', authenticate, authorize('admin'), async (req, res) => {
   try {
-    const epochs = Number(req.body.epochs ?? 35);
-    const batchSize = Number(req.body.batchSize ?? 32);
-    const learningRate = Number(req.body.learningRate ?? 0.001);
-    const datasetSize = Number(req.body.datasetSize ?? 1200);
-    const seed = Number(req.body.seed ?? 20260417);
+    const validation = validateTrainingOptions(req.body);
+    if (validation.valid === false) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
 
-    const record = await neuralNetworkService.trainModel({
-      epochs,
-      batchSize,
-      learningRate,
-      datasetSize,
-      seed,
-    });
+    const record = await neuralNetworkService.trainModel(validation.options);
 
     await dataStore.saveModelTraining(record);
     res.status(201).json({ training: record });
