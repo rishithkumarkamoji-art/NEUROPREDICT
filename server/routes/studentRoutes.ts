@@ -12,6 +12,7 @@ import {
 import { authenticate, authorize, type AuthenticatedRequest } from '../middleware/auth.ts';
 import { dataStore } from '../services/dataStore.ts';
 import { neuralNetworkService } from '../services/neuralNetwork.ts';
+import { parsePagination } from '../services/pagination.ts';
 
 export const studentRouter = Router();
 
@@ -76,6 +77,12 @@ studentRouter.get('/sample-csv', authenticate, (_req, res) => {
 
 studentRouter.get('/', authenticate, async (req: AuthenticatedRequest, res) => {
   try {
+    const pagination = parsePagination(req.query, 12);
+    if (pagination.valid === false) {
+      res.status(400).json({ error: pagination.error });
+      return;
+    }
+    const { page, limit } = pagination;
     const user = req.user!;
     const allStudents = await dataStore.listStudents();
     const predictions = await dataStore.listPredictions();
@@ -179,8 +186,6 @@ studentRouter.get('/', authenticate, async (req: AuthenticatedRequest, res) => {
       return 0;
     });
 
-    const page = Math.max(1, Number(req.query.page || 1));
-    const limit = Math.max(1, Math.min(100, Number(req.query.limit || 12)));
     const total = enriched.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const start = (page - 1) * limit;

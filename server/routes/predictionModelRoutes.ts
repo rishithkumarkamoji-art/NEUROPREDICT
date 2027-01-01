@@ -10,6 +10,7 @@ import {
 import { authenticate, authorize, type AuthenticatedRequest } from '../middleware/auth.ts';
 import { dataStore } from '../services/dataStore.ts';
 import { neuralNetworkService } from '../services/neuralNetwork.ts';
+import { parsePagination } from '../services/pagination.ts';
 
 export const predictionRouter = Router();
 export const modelRouter = Router();
@@ -147,6 +148,12 @@ predictionRouter.post('/predict', authenticate, predictLimiter, async (req: Auth
 
 predictionRouter.get('/', authenticate, async (req: AuthenticatedRequest, res) => {
   try {
+    const pagination = parsePagination(req.query, 15);
+    if (pagination.valid === false) {
+      res.status(400).json({ error: pagination.error });
+      return;
+    }
+    const { page, limit } = pagination;
     const user = req.user!;
     let list = await dataStore.listPredictions();
 
@@ -177,8 +184,6 @@ predictionRouter.get('/', authenticate, async (req: AuthenticatedRequest, res) =
       list = list.filter((p) => p.department === department);
     }
 
-    const page = Math.max(1, Number(req.query.page || 1));
-    const limit = Math.max(1, Math.min(100, Number(req.query.limit || 15)));
     const total = list.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const predictions = list.slice((page - 1) * limit, page * limit);
